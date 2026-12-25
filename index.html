@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interactive Bible Cross-Reference Map</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --card-bg: #0d1322;
+      --card-border: #1b253b;
+      --gold: #ffd166;
+      --cyan: #4cc9f0;
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: #121c33;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-family: "Georgia", serif;
+      font-size: 32px;
+      font-weight: 400;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+    p {
+      color: var(--text-dim);
+      font-size: 16px;
+      max-width: 520px;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .status-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+    }
+    .indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+    }
+    footer {
+      position: absolute;
+      bottom: 20px;
+      font-size: 12px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="badge">Phase 0 Complete</div>
+  <h1>Interactive Bible Cross-Reference Map</h1>
+  <p>Workspace and continuous Vercel deployment pipeline verified. Ready for Phase 1 data pipeline.</p>
+  <div class="status-card">
+    <div class="indicator"></div>
+    <span>Live on Vercel &bull; Static WebGL Pipeline Ready</span>
+  </div>
+  <footer>
+    Cross-references: OpenBible.info (CC BY) &bull; Scripture: King James Version (Public Domain)
+  </footer>
+</body>
+</html>
