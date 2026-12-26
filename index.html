@@ -7,12 +7,16 @@
   <style>
     :root {
       --bg: #070b12;
-      --card-bg: #0d1322e6;
-      --card-border: #1b253b;
+      --panel-bg: rgba(11, 17, 30, 0.88);
+      --panel-border: #1b2742;
       --gold: #ffd166;
       --cyan: #4cc9f0;
+      --purple: #c084fc;
       --text: #e2e8f0;
       --text-dim: #94a3b8;
+      --pill-bg: #141e33;
+      --pill-hover: #1f2e4d;
+      --pill-active: #22375f;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -32,88 +36,341 @@
       height: 100%;
       z-index: 1;
     }
-    .top-bar {
+
+    .top-header {
       position: absolute;
-      top: 20px;
+      top: 18px;
       left: 24px;
       right: 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      z-index: 10;
+      z-index: 20;
       pointer-events: none;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--cyan) 20%, transparent 70%);
+      border: 1px solid #2a3d66;
     }
     .brand-title {
       font-family: "Georgia", serif;
       font-size: 20px;
-      font-weight: 400;
       color: #fff;
       letter-spacing: 0.5px;
     }
-    .tagline {
-      font-size: 11px;
-      color: var(--text-dim);
-      text-transform: uppercase;
-      letter-spacing: 2px;
-    }
-    .badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 20px;
-      background: #111a2e;
-      border: 1px solid #223252;
-      color: var(--cyan);
-      font-size: 11px;
-      font-family: monospace;
-      letter-spacing: 1px;
-    }
-    .controls-hint {
-      position: absolute;
-      bottom: 48px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: var(--text-dim);
-      font-size: 11px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      z-index: 10;
+    .center-tagline {
+      text-align: center;
       pointer-events: none;
+    }
+    .tagline-eyebrow {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+    .tagline-main {
+      font-family: "Georgia", serif;
+      font-size: 15px;
+      color: #cbd5e1;
+    }
+    .header-actions {
+      pointer-events: auto;
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
     }
-    .legend {
+    .badge-points {
+      font-size: 11px;
+      font-family: monospace;
+      color: var(--cyan);
+      background: var(--pill-bg);
+      border: 1px solid var(--panel-border);
+      padding: 4px 10px;
+      border-radius: 14px;
+    }
+    .about-btn {
+      background: transparent;
+      border: 1px solid var(--panel-border);
+      color: var(--text-dim);
+      font-size: 11px;
+      padding: 5px 12px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .about-btn:hover {
+      color: #fff;
+      border-color: #3b507a;
+    }
+
+    .top-controls-overlay {
+      position: absolute;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
       display: flex;
-      gap: 14px;
-      background: rgba(13, 19, 34, 0.7);
-      border: 1px solid var(--card-border);
-      padding: 6px 14px;
-      border-radius: 20px;
-      backdrop-filter: blur(8px);
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+      width: 90%;
+      max-width: 680px;
+      pointer-events: none;
     }
-    .legend-item {
+    .search-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      pointer-events: auto;
+    }
+    .search-input {
+      width: 100%;
+      background: rgba(14, 22, 38, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 8px 38px 8px 36px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(76, 201, 240, 0.2);
+    }
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+    .search-kbd {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 10px;
+      font-family: monospace;
+      color: #64748b;
+      border: 1px solid #23314d;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .filter-pill {
+      background: var(--pill-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-dim);
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 14px;
+      cursor: pointer;
       display: flex;
       align-items: center;
       gap: 6px;
+      transition: all 0.15s;
     }
-    .dot-ot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--gold);
-      box-shadow: 0 0 8px var(--gold);
+    .filter-pill:hover {
+      background: var(--pill-hover);
+      color: #fff;
     }
-    .dot-nt {
-      width: 8px;
-      height: 8px;
+    .filter-pill.active {
+      background: var(--pill-active);
+      color: #fff;
+      border-color: #3b5282;
+      box-shadow: 0 0 10px rgba(59, 82, 130, 0.4);
+    }
+    .pill-indicator {
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
+    }
+
+    .threads-sidebar {
+      position: absolute;
+      top: 140px;
+      bottom: 80px;
+      left: 24px;
+      width: 250px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+    .threads-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+    .threads-eyebrow {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+    .threads-title {
+      font-family: "Georgia", serif;
+      font-size: 18px;
+      color: #fff;
+    }
+    .threads-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--panel-border);
+      background: rgba(8, 13, 24, 0.6);
+    }
+    .threads-tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px 0;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .threads-tab:hover { color: #fff; }
+    .threads-tab.active {
+      color: var(--cyan);
+      border-bottom-color: var(--cyan);
+      background: rgba(14, 22, 38, 0.4);
+    }
+    .threads-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 0;
+    }
+    .threads-list::-webkit-scrollbar { width: 4px; }
+    .threads-list::-webkit-scrollbar-thumb {
+      background: #22314d;
+      border-radius: 4px;
+    }
+    .thread-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.15s;
+    }
+    .thread-item:hover {
+      background: rgba(30, 44, 74, 0.45);
+    }
+    .thread-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #cbd5e1;
+    }
+    .thread-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .thread-count {
+      font-family: monospace;
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .bottom-timeline {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      right: 24px;
+      height: 44px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      gap: 16px;
+    }
+    .timeline-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+    .timeline-track {
+      flex: 1;
+      height: 2px;
+      background: #1c2842;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .timeline-divider {
+      position: absolute;
+      left: 59.09%;
+      top: -4px;
+      bottom: -4px;
+      width: 1px;
+      background: #384e7a;
+    }
+    .timeline-markers {
+      position: absolute;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .timeline-pip {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #2b3d61;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .timeline-pip:hover {
+      transform: scale(2);
       background: var(--cyan);
-      box-shadow: 0 0 8px var(--cyan);
     }
+    .timeline-pip.ot { background: #ffd16666; }
+    .timeline-pip.nt { background: #4cc9f066; }
+    .timeline-summary {
+      font-size: 11px;
+      font-family: monospace;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
     #hover-card {
       position: absolute;
-      z-index: 20;
-      background: rgba(10, 16, 30, 0.92);
+      z-index: 30;
+      background: rgba(10, 16, 30, 0.94);
       border: 1px solid #2b3e66;
       border-radius: 8px;
       padding: 12px 16px;
@@ -147,6 +404,7 @@
       font-family: monospace;
       display: flex;
       justify-content: space-between;
+      margin-top: 2px;
     }
     .card-stat strong { color: #fff; }
     #hover-card::after {
@@ -157,22 +415,24 @@
       transform: translateX(-50%) rotate(45deg);
       width: 10px;
       height: 10px;
-      background: rgba(10, 16, 30, 0.92);
+      background: rgba(10, 16, 30, 0.94);
       border-right: 1px solid #2b3e66;
       border-bottom: 1px solid #2b3e66;
     }
-    footer {
+
+    .controls-hint {
       position: absolute;
-      bottom: 16px;
+      bottom: 78px;
       left: 50%;
       transform: translateX(-50%);
+      color: var(--text-dim);
       font-size: 11px;
-      color: #475569;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
       z-index: 10;
       pointer-events: none;
-      white-space: nowrap;
+      opacity: 0.8;
     }
-    footer a { color: #64748b; text-decoration: none; }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -180,12 +440,59 @@
 </head>
 <body>
 
-  <div class="top-bar">
-    <div>
-      <div class="brand-title">Bible Interconnections</div>
-      <div class="tagline">Canonical Web &bull; 66 Books &bull; 340,000 Cross-References</div>
+  <div class="top-header">
+    <div class="brand-group">
+      <div class="brand-icon"></div>
+      <div class="brand-title">Bible Atlas</div>
     </div>
-    <div class="badge" id="stats-badge">Loading Data...</div>
+    <div class="center-tagline">
+      <div class="tagline-eyebrow">A Canvas of 340,000 Cross-References</div>
+      <div class="tagline-main">Explore what connects with what.</div>
+    </div>
+    <div class="header-actions">
+      <div class="badge-points" id="points-badge">66 / 66 Books</div>
+      <button class="about-btn" onclick="alert('Interactive 3D Bible Cross-Reference Map\\n\\nCross-references: OpenBible.info (CC BY)\\nScripture text: King James Version (Public Domain)\\nZero AI calls at runtime.')">About</button>
+    </div>
+  </div>
+
+  <div class="top-controls-overlay">
+    <div class="search-wrapper">
+      <span class="search-icon">&#9906;</span>
+      <input type="text" class="search-input" id="search-input" placeholder="Search books, chapters, or verses..." autocomplete="off">
+      <span class="search-kbd">/</span>
+    </div>
+    <div class="filter-pills" id="filter-pills">
+      <div class="filter-pill active" data-filter="all">All Books</div>
+      <div class="filter-pill" data-filter="OT"><div class="pill-indicator" style="background: var(--gold);"></div>Old Testament</div>
+      <div class="filter-pill" data-filter="NT"><div class="pill-indicator" style="background: var(--cyan);"></div>New Testament</div>
+      <div class="filter-pill" data-filter="Law">Law</div>
+      <div class="filter-pill" data-filter="History">History</div>
+      <div class="filter-pill" data-filter="Wisdom">Wisdom</div>
+      <div class="filter-pill" data-filter="Major Prophets">Prophets</div>
+      <div class="filter-pill" data-filter="Gospels">Gospels</div>
+      <div class="filter-pill" data-filter="Pauline Epistles">Epistles</div>
+    </div>
+  </div>
+
+  <div class="threads-sidebar">
+    <div class="threads-header">
+      <div class="threads-eyebrow">Ranked Highlights</div>
+      <div class="threads-title">Threads</div>
+    </div>
+    <div class="threads-tabs">
+      <div class="threads-tab active" id="tab-books" onclick="switchThreadTab('books')">Top Books</div>
+      <div class="threads-tab" id="tab-verses" onclick="switchThreadTab('verses')">Top Verses</div>
+    </div>
+    <div class="threads-list" id="threads-list"></div>
+  </div>
+
+  <div class="bottom-timeline">
+    <div class="timeline-label">Canon Timeline</div>
+    <div class="timeline-track" id="timeline-track">
+      <div class="timeline-divider" title="Old / New Testament Divider"></div>
+      <div class="timeline-markers" id="timeline-markers"></div>
+    </div>
+    <div class="timeline-summary">66 Books &bull; Gen &rarr; Rev</div>
   </div>
 
   <div id="hover-card">
@@ -206,27 +513,12 @@
   </div>
 
   <div class="controls-hint">
-    <span>Hover book to inspect connections &bull; Click to center</span>
-    <div class="legend">
-      <div class="legend-item">
-        <div class="dot-ot"></div>
-        <span>Old Testament</span>
-      </div>
-      <div class="legend-item">
-        <div class="dot-nt"></div>
-        <span>New Testament</span>
-      </div>
-    </div>
+    Drag to rotate &bull; Pinch/Scroll to zoom &bull; Click node to focus
   </div>
-
-  <footer>
-    Cross-references: <a href="https://openbible.info/labs/cross-references/" target="_blank">OpenBible.info (CC BY)</a> &bull; Scripture: King James Version (Public Domain)
-  </footer>
 
   <canvas id="webgl-canvas"></canvas>
 
   <script>
-    // 1. Scene & Camera
     const canvas = document.getElementById('webgl-canvas');
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x070b12, 0.0032);
@@ -247,7 +539,6 @@
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.3;
 
-    // 2. Ambient Dust Cloud
     function createAmbientCloud() {
       const count = 2200;
       const geo = new THREE.BufferGeometry();
@@ -298,11 +589,12 @@
     }
     const ambientCloud = createAmbientCloud();
 
-    // 3. Books & Arc Collections
     const nodeMeshes = [];
-    const bookPositions = {}; // id -> Vector3
-    const bookObjects = {};   // id -> book metadata
-    const arcObjects = [];    // array of line meshes
+    const bookPositions = {};
+    const bookObjects = {};
+    const arcObjects = [];
+    let threadsDataCache = null;
+    let allBooksCache = [];
 
     function createGlowTexture(colorHex) {
       const c = document.createElement('canvas');
@@ -320,24 +612,33 @@
     const otGlowTex = createGlowTexture('#ffd166');
     const ntGlowTex = createGlowTexture('#4cc9f0');
 
-    // 4. Load Data & Build Network
-    async function initNetwork() {
+    async function init() {
       try {
-        const [metaResp, connResp] = await Promise.all([
+        const [metaResp, connResp, threadsResp] = await Promise.all([
           fetch('/data/books_meta.json'),
-          fetch('/data/book_connections.json')
+          fetch('/data/book_connections.json'),
+          fetch('/data/threads_data.json')
         ]);
-        const books = await metaResp.json();
+        allBooksCache = await metaResp.json();
         const connections = await connResp.json();
+        threadsDataCache = await threadsResp.json();
 
-        document.getElementById('stats-badge').innerHTML = `66 Books &bull; ${connections.length} Connections`;
+        const timelineMarkers = document.getElementById('timeline-markers');
+        allBooksCache.forEach((book) => {
+          const pip = document.createElement('div');
+          pip.className = `timeline-pip ${book.testament.toLowerCase()}`;
+          pip.title = `${book.name} (${book.testament})`;
+          pip.onclick = () => focusBookById(book.id);
+          timelineMarkers.appendChild(pip);
+        });
 
-        // Render Books
-        const totalBooks = books.length;
+        renderThreads('books');
+
+        const totalBooks = allBooksCache.length;
         const ringRadius = 75;
         const totalHeight = 36;
 
-        books.forEach((book, index) => {
+        allBooksCache.forEach((book, index) => {
           const progress = index / totalBooks;
           const angle = progress * Math.PI * 2 * 1.15;
           const x = ringRadius * Math.cos(angle);
@@ -372,32 +673,28 @@
           mesh.add(sprite);
         });
 
-        // Render Arcs (Quadratic Splines through Center)
         connections.forEach(conn => {
           const p1 = bookPositions[conn.source];
           const p2 = bookPositions[conn.target];
           if (!p1 || !p2) return;
 
-          // Midpoint pulled towards center with 3D dip
           const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
           const pullTowardsCenter = 0.55;
           mid.x *= pullTowardsCenter;
           mid.z *= pullTowardsCenter;
-          mid.y += (Math.random() - 0.5) * 8; // subtle organic variation
+          mid.y += (Math.random() - 0.5) * 8;
 
           const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
           const points = curve.getPoints(24);
           const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
 
-          // Color: interpolate between book testaments
           const b1 = bookObjects[conn.source];
           const b2 = bookObjects[conn.target];
           let arcColor = 0x64748b;
           if (b1.testament === 'OT' && b2.testament === 'OT') arcColor = 0xd4a342;
           else if (b1.testament === 'NT' && b2.testament === 'NT') arcColor = 0x38bdf8;
-          else arcColor = 0xc084fc; // Cross-testament bridge: mystical violet
+          else arcColor = 0xc084fc;
 
-          // Weight scaling (logarithmic curve for readability)
           const weight = conn.weight || 1;
           const baseOpacity = Math.min(Math.max(Math.log10(weight) * 0.12, 0.04), 0.45);
 
@@ -424,9 +721,126 @@
         console.error("Initialization error:", err);
       }
     }
-    initNetwork();
+    init();
 
-    // 5. Hover Dynamics & Tooltip
+    function switchThreadTab(tab) {
+      document.getElementById('tab-books').classList.toggle('active', tab === 'books');
+      document.getElementById('tab-verses').classList.toggle('active', tab === 'verses');
+      renderThreads(tab);
+    }
+
+    function renderThreads(tab) {
+      if (!threadsDataCache) return;
+      const list = document.getElementById('threads-list');
+      list.innerHTML = '';
+
+      if (tab === 'books') {
+        threadsDataCache.top_books.forEach(b => {
+          const item = document.createElement('div');
+          item.className = 'thread-item';
+          const isOT = b.testament === 'OT';
+          item.innerHTML = `
+            <div class="thread-name">
+              <div class="thread-dot" style="background: ${isOT ? 'var(--gold)' : 'var(--cyan)'};"></div>
+              <span>${b.name}</span>
+            </div>
+            <div class="thread-count">${b.count.toLocaleString()}</div>
+          `;
+          item.onclick = () => focusBookById(b.id);
+          list.appendChild(item);
+        });
+      } else {
+        threadsDataCache.top_verses.forEach(v => {
+          const item = document.createElement('div');
+          item.className = 'thread-item';
+          item.innerHTML = `
+            <div class="thread-name">
+              <div class="thread-dot" style="background: var(--purple);"></div>
+              <span>${v.reference}</span>
+            </div>
+            <div class="thread-count">${v.count.toLocaleString()}</div>
+          `;
+          item.onclick = () => {
+            const bookName = v.reference.split(' ')[0];
+            const book = allBooksCache.find(b => b.name.startsWith(bookName));
+            if (book) focusBookById(book.id);
+          };
+          list.appendChild(item);
+        });
+      }
+    }
+
+    const filterPills = document.querySelectorAll('.filter-pill');
+    filterPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        filterPills.forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        const filter = pill.dataset.filter;
+        applyFilter(filter);
+      });
+    });
+
+    function applyFilter(filter) {
+      let matchCount = 0;
+      nodeMeshes.forEach(mesh => {
+        const book = mesh.userData.book;
+        let match = false;
+        if (filter === 'all') match = true;
+        else if (filter === 'OT' || filter === 'NT') match = book.testament === filter;
+        else match = book.genre === filter;
+
+        if (match) {
+          mesh.visible = true;
+          matchCount++;
+        } else {
+          mesh.visible = false;
+        }
+      });
+
+      document.getElementById('points-badge').textContent = `${matchCount} / 66 Books`;
+
+      arcObjects.forEach(arc => {
+        const b1 = bookObjects[arc.userData.source];
+        const b2 = bookObjects[arc.userData.target];
+        const b1Visible = filter === 'all' || (filter === 'OT' || filter === 'NT' ? b1.testament === filter : b1.genre === filter);
+        const b2Visible = filter === 'all' || (filter === 'OT' || filter === 'NT' ? b2.testament === filter : b2.genre === filter);
+        arc.visible = b1Visible && b2Visible;
+      });
+    }
+
+    const searchInput = document.getElementById('search-input');
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      if (!q) {
+        applyFilter('all');
+        return;
+      }
+      let matchCount = 0;
+      nodeMeshes.forEach(mesh => {
+        const book = mesh.userData.book;
+        const match = book.name.toLowerCase().includes(q) || book.abbr.toLowerCase().includes(q) || book.genre.toLowerCase().includes(q);
+        mesh.visible = match;
+        if (match) matchCount++;
+      });
+      document.getElementById('points-badge').textContent = `${matchCount} / 66 Books`;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    function focusBookById(id) {
+      const pos = bookPositions[id];
+      if (!pos) return;
+      new TWEEN.Tween(controls.target)
+        .to({ x: pos.x, y: pos.y, z: pos.z }, 900)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+    }
+
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2(-999, -999);
     const hoverCard = document.getElementById('hover-card');
@@ -439,23 +853,26 @@
 
     function handleHover() {
       raycaster.setFromCamera(mouse, camera);
-      const intersects = raycaster.intersectObjects(nodeMeshes);
+      const visibleNodes = nodeMeshes.filter(m => m.visible);
+      const intersects = raycaster.intersectObjects(visibleNodes);
 
       if (intersects.length > 0) {
+        // PAUSE AUTO-ROTATION WHILE HOVERING OVER A NODE
+        controls.autoRotate = false;
+
         const hit = intersects[0].object;
         if (hoveredMesh !== hit) {
           if (hoveredMesh) hoveredMesh.scale.set(1, 1, 1);
           hoveredMesh = hit;
           hoveredMesh.scale.set(1.4, 1.4, 1.4);
 
-          // Focus active connections
           const activeId = hit.userData.book.id;
           arcObjects.forEach(arc => {
+            if (!arc.visible) return;
             if (arc.userData.source === activeId || arc.userData.target === activeId) {
               arc.material.opacity = Math.min(arc.userData.baseOpacity * 4 + 0.3, 0.95);
-              arc.material.linewidth = 2;
             } else {
-              arc.material.opacity = 0.02; // dim unrelated lines
+              arc.material.opacity = 0.02;
             }
           });
         }
@@ -476,23 +893,24 @@
         hoverCard.style.top = `${y - 12}px`;
         hoverCard.classList.add('visible');
       } else {
+        // RESUME AUTO-ROTATION WHEN MOUSE LEAVES NODE
+        controls.autoRotate = true;
+
         if (hoveredMesh) {
           hoveredMesh.scale.set(1, 1, 1);
           hoveredMesh = null;
-          // Restore all line opacities
           arcObjects.forEach(arc => {
-            arc.material.opacity = arc.userData.baseOpacity;
-            arc.material.linewidth = 1;
+            if (arc.visible) arc.material.opacity = arc.userData.baseOpacity;
           });
         }
         hoverCard.classList.remove('visible');
       }
     }
 
-    // 6. Click Transition
     window.addEventListener('click', () => {
       raycaster.setFromCamera(mouse, camera);
-      const intersects = raycaster.intersectObjects(nodeMeshes);
+      const visibleNodes = nodeMeshes.filter(m => m.visible);
+      const intersects = raycaster.intersectObjects(visibleNodes);
       if (intersects.length > 0) {
         const target = intersects[0].object.position;
         new TWEEN.Tween(controls.target)
@@ -502,7 +920,6 @@
       }
     });
 
-    // 7. Animation Loop
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -514,7 +931,7 @@
       TWEEN.update(time);
       controls.update();
 
-      if (ambientCloud) {
+      if (ambientCloud && controls.autoRotate) {
         ambientCloud.rotation.y += 0.00025;
       }
 
