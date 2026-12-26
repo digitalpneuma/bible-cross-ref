@@ -183,9 +183,9 @@
   <div class="top-bar">
     <div>
       <div class="brand-title">Bible Interconnections</div>
-      <div class="tagline">Canonical Web &bull; 66 Books</div>
+      <div class="tagline">Canonical Web &bull; 66 Books &bull; 340,000 Cross-References</div>
     </div>
-    <div class="badge" id="stats-badge">Loading 66 Books...</div>
+    <div class="badge" id="stats-badge">Loading Data...</div>
   </div>
 
   <div id="hover-card">
@@ -206,7 +206,7 @@
   </div>
 
   <div class="controls-hint">
-    <span>Drag to rotate &bull; Scroll / Pinch to zoom</span>
+    <span>Hover book to inspect connections &bull; Click to center</span>
     <div class="legend">
       <div class="legend-item">
         <div class="dot-ot"></div>
@@ -226,12 +226,13 @@
   <canvas id="webgl-canvas"></canvas>
 
   <script>
+    // 1. Scene & Camera
     const canvas = document.getElementById('webgl-canvas');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x070b12, 0.0035);
+    scene.fog = new THREE.FogExp2(0x070b12, 0.0032);
 
     const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 2000);
-    camera.position.set(0, 45, 180);
+    camera.position.set(0, 45, 185);
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -244,62 +245,64 @@
     controls.maxDistance = 450;
     controls.minDistance = 30;
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.35;
+    controls.autoRotateSpeed = 0.3;
 
+    // 2. Ambient Dust Cloud
     function createAmbientCloud() {
-      const particleCount = 2200;
-      const geometry = new THREE.BufferGeometry();
-      const positions = new Float32Array(particleCount * 3);
-      const colors = new Float32Array(particleCount * 3);
+      const count = 2200;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
 
-      for (let i = 0; i < particleCount; i++) {
+      for (let i = 0; i < count; i++) {
         const radius = 60 + Math.random() * 110;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos((Math.random() * 2) - 1);
 
-        positions[i * 3]     = radius * Math.sin(phi) * Math.cos(theta);
-        positions[i * 3 + 1] = (radius * Math.sin(phi) * Math.sin(theta)) * 0.65;
-        positions[i * 3 + 2] = radius * Math.cos(phi);
+        pos[i * 3]     = radius * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = (radius * Math.sin(phi) * Math.sin(theta)) * 0.65;
+        pos[i * 3 + 2] = radius * Math.cos(phi);
 
         const isWarm = Math.random() > 0.6;
-        colors[i * 3]     = isWarm ? 0.75 : 0.2;
-        colors[i * 3 + 1] = isWarm ? 0.65 : 0.55;
-        colors[i * 3 + 2] = isWarm ? 0.4  : 0.85;
+        col[i * 3]     = isWarm ? 0.75 : 0.2;
+        col[i * 3 + 1] = isWarm ? 0.65 : 0.55;
+        col[i * 3 + 2] = isWarm ? 0.4  : 0.85;
       }
 
-      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
 
-      const canvasTex = document.createElement('canvas');
-      canvasTex.width = 32; canvasTex.height = 32;
-      const ctx = canvasTex.getContext('2d');
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d');
       const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
       grad.addColorStop(0, 'rgba(255,255,255,1)');
       grad.addColorStop(0.3, 'rgba(255,255,255,0.7)');
       grad.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 32, 32);
-      const texture = new THREE.CanvasTexture(canvasTex);
 
-      const material = new THREE.PointsMaterial({
+      const mat = new THREE.PointsMaterial({
         size: 2.2,
         vertexColors: true,
-        map: texture,
+        map: new THREE.CanvasTexture(c),
         transparent: true,
         opacity: 0.45,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
 
-      const points = new THREE.Points(geometry, material);
-      scene.add(points);
-      return points;
+      const pts = new THREE.Points(geo, mat);
+      scene.add(pts);
+      return pts;
     }
     const ambientCloud = createAmbientCloud();
 
-    const bookNodes = [];
+    // 3. Books & Arc Collections
     const nodeMeshes = [];
-    const hoverCard = document.getElementById('hover-card');
+    const bookPositions = {}; // id -> Vector3
+    const bookObjects = {};   // id -> book metadata
+    const arcObjects = [];    // array of line meshes
 
     function createGlowTexture(colorHex) {
       const c = document.createElement('canvas');
@@ -314,16 +317,22 @@
       ctx.fillRect(0, 0, 64, 64);
       return new THREE.CanvasTexture(c);
     }
-
     const otGlowTex = createGlowTexture('#ffd166');
     const ntGlowTex = createGlowTexture('#4cc9f0');
 
-    async function loadBooks() {
+    // 4. Load Data & Build Network
+    async function initNetwork() {
       try {
-        const resp = await fetch('/data/books_meta.json');
-        const books = await resp.json();
-        document.getElementById('stats-badge').innerHTML = `66 Books &bull; Ready`;
+        const [metaResp, connResp] = await Promise.all([
+          fetch('/data/books_meta.json'),
+          fetch('/data/book_connections.json')
+        ]);
+        const books = await metaResp.json();
+        const connections = await connResp.json();
 
+        document.getElementById('stats-badge').innerHTML = `66 Books &bull; ${connections.length} Connections`;
+
+        // Render Books
         const totalBooks = books.length;
         const ringRadius = 75;
         const totalHeight = 36;
@@ -331,49 +340,96 @@
         books.forEach((book, index) => {
           const progress = index / totalBooks;
           const angle = progress * Math.PI * 2 * 1.15;
-
           const x = ringRadius * Math.cos(angle);
           const z = ringRadius * Math.sin(angle);
           const y = (progress - 0.5) * totalHeight;
 
-          const position = new THREE.Vector3(x, y, z);
+          const pos = new THREE.Vector3(x, y, z);
+          bookPositions[book.id] = pos;
+          bookObjects[book.id] = book;
+
           const isOT = book.testament === 'OT';
           const color = isOT ? 0xffd166 : 0x4cc9f0;
-
           const connScore = Math.min(Math.max((book.total_connections || 5000) / 45000, 0), 1);
           const nodeRadius = 1.4 + connScore * 1.8;
 
-          const sphereGeo = new THREE.SphereGeometry(nodeRadius, 24, 24);
-          const sphereMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-          const mesh = new THREE.Mesh(sphereGeo, sphereMat);
-          mesh.position.copy(position);
-          mesh.userData = { book, originalScale: 1, baseRadius: nodeRadius };
+          const geo = new THREE.SphereGeometry(nodeRadius, 24, 24);
+          const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.copy(pos);
+          mesh.userData = { book, baseRadius: nodeRadius };
           scene.add(mesh);
           nodeMeshes.push(mesh);
 
-          const spriteMat = new THREE.SpriteMaterial({
+          const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
             map: isOT ? otGlowTex : ntGlowTex,
             color: color,
             transparent: true,
             blending: THREE.AdditiveBlending,
             opacity: 0.85
-          });
-          const sprite = new THREE.Sprite(spriteMat);
+          }));
           sprite.scale.set(nodeRadius * 6, nodeRadius * 6, 1);
           mesh.add(sprite);
+        });
 
-          bookNodes.push({ book, position, mesh });
+        // Render Arcs (Quadratic Splines through Center)
+        connections.forEach(conn => {
+          const p1 = bookPositions[conn.source];
+          const p2 = bookPositions[conn.target];
+          if (!p1 || !p2) return;
+
+          // Midpoint pulled towards center with 3D dip
+          const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+          const pullTowardsCenter = 0.55;
+          mid.x *= pullTowardsCenter;
+          mid.z *= pullTowardsCenter;
+          mid.y += (Math.random() - 0.5) * 8; // subtle organic variation
+
+          const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+          const points = curve.getPoints(24);
+          const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+
+          // Color: interpolate between book testaments
+          const b1 = bookObjects[conn.source];
+          const b2 = bookObjects[conn.target];
+          let arcColor = 0x64748b;
+          if (b1.testament === 'OT' && b2.testament === 'OT') arcColor = 0xd4a342;
+          else if (b1.testament === 'NT' && b2.testament === 'NT') arcColor = 0x38bdf8;
+          else arcColor = 0xc084fc; // Cross-testament bridge: mystical violet
+
+          // Weight scaling (logarithmic curve for readability)
+          const weight = conn.weight || 1;
+          const baseOpacity = Math.min(Math.max(Math.log10(weight) * 0.12, 0.04), 0.45);
+
+          const lineMat = new THREE.LineBasicMaterial({
+            color: arcColor,
+            transparent: true,
+            opacity: baseOpacity,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+
+          const lineMesh = new THREE.Line(lineGeo, lineMat);
+          lineMesh.userData = {
+            source: conn.source,
+            target: conn.target,
+            baseOpacity: baseOpacity,
+            weight: weight
+          };
+          scene.add(lineMesh);
+          arcObjects.push(lineMesh);
         });
 
       } catch (err) {
-        console.error("Failed to load /data/books_meta.json:", err);
-        document.getElementById('stats-badge').textContent = 'Error loading data';
+        console.error("Initialization error:", err);
       }
     }
-    loadBooks();
+    initNetwork();
 
+    // 5. Hover Dynamics & Tooltip
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2(-999, -999);
+    const hoverCard = document.getElementById('hover-card');
     let hoveredMesh = null;
 
     window.addEventListener('mousemove', (e) => {
@@ -391,6 +447,17 @@
           if (hoveredMesh) hoveredMesh.scale.set(1, 1, 1);
           hoveredMesh = hit;
           hoveredMesh.scale.set(1.4, 1.4, 1.4);
+
+          // Focus active connections
+          const activeId = hit.userData.book.id;
+          arcObjects.forEach(arc => {
+            if (arc.userData.source === activeId || arc.userData.target === activeId) {
+              arc.material.opacity = Math.min(arc.userData.baseOpacity * 4 + 0.3, 0.95);
+              arc.material.linewidth = 2;
+            } else {
+              arc.material.opacity = 0.02; // dim unrelated lines
+            }
+          });
         }
 
         const book = hit.userData.book;
@@ -412,12 +479,18 @@
         if (hoveredMesh) {
           hoveredMesh.scale.set(1, 1, 1);
           hoveredMesh = null;
+          // Restore all line opacities
+          arcObjects.forEach(arc => {
+            arc.material.opacity = arc.userData.baseOpacity;
+            arc.material.linewidth = 1;
+          });
         }
         hoverCard.classList.remove('visible');
       }
     }
 
-    window.addEventListener('click', (e) => {
+    // 6. Click Transition
+    window.addEventListener('click', () => {
       raycaster.setFromCamera(mouse, camera);
       const intersects = raycaster.intersectObjects(nodeMeshes);
       if (intersects.length > 0) {
@@ -429,6 +502,7 @@
       }
     });
 
+    // 7. Animation Loop
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -441,7 +515,7 @@
       controls.update();
 
       if (ambientCloud) {
-        ambientCloud.rotation.y += 0.0003;
+        ambientCloud.rotation.y += 0.00025;
       }
 
       handleHover();
