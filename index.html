@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Interactive Bible Cross-Reference Map</title>
+  <title>Interactive 3D Bible Web Map</title>
   <style>
     :root {
       --bg: #070b12;
-      --card-bg: #0d1322;
+      --card-bg: #0d1322e6;
       --card-border: #1b253b;
       --gold: #ffd166;
       --cyan: #4cc9f0;
@@ -19,76 +19,435 @@
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      min-height: 100vh;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      user-select: none;
+    }
+    #webgl-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    .top-bar {
+      position: absolute;
+      top: 20px;
+      left: 24px;
+      right: 24px;
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .brand-title {
+      font-family: "Georgia", serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: #fff;
+      letter-spacing: 0.5px;
+    }
+    .tagline {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 2px;
     }
     .badge {
       display: inline-block;
       padding: 4px 12px;
       border-radius: 20px;
-      background: #121c33;
-      border: 1px solid var(--cyan);
+      background: #111a2e;
+      border: 1px solid #223252;
       color: var(--cyan);
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 11px;
+      font-family: monospace;
       letter-spacing: 1px;
-      text-transform: uppercase;
-      margin-bottom: 16px;
     }
-    h1 {
-      font-family: "Georgia", serif;
-      font-size: 32px;
-      font-weight: 400;
-      color: #fff;
-      margin-bottom: 12px;
-    }
-    p {
+    .controls-hint {
+      position: absolute;
+      bottom: 48px;
+      left: 50%;
+      transform: translateX(-50%);
       color: var(--text-dim);
-      font-size: 16px;
-      max-width: 520px;
-      line-height: 1.6;
-      margin-bottom: 24px;
-    }
-    .status-card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
-      padding: 16px 24px;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      z-index: 10;
+      pointer-events: none;
       display: flex;
       align-items: center;
-      gap: 12px;
-      font-size: 14px;
+      gap: 16px;
     }
-    .indicator {
+    .legend {
+      display: flex;
+      gap: 14px;
+      background: rgba(13, 19, 34, 0.7);
+      border: 1px solid var(--card-border);
+      padding: 6px 14px;
+      border-radius: 20px;
+      backdrop-filter: blur(8px);
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot-ot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+    .dot-nt {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+    #hover-card {
+      position: absolute;
+      z-index: 20;
+      background: rgba(10, 16, 30, 0.92);
+      border: 1px solid #2b3e66;
+      border-radius: 8px;
+      padding: 12px 16px;
+      min-width: 180px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -120%);
+      transition: opacity 0.15s ease-out;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+    }
+    #hover-card.visible { opacity: 1; }
+    .card-testament {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .card-testament.ot { color: var(--gold); }
+    .card-testament.nt { color: var(--cyan); }
+    .card-title {
+      font-family: "Georgia", serif;
+      font-size: 18px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .card-stat {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: monospace;
+      display: flex;
+      justify-content: space-between;
+    }
+    .card-stat strong { color: #fff; }
+    #hover-card::after {
+      content: "";
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
       width: 10px;
       height: 10px;
-      border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 10px #10b981;
+      background: rgba(10, 16, 30, 0.92);
+      border-right: 1px solid #2b3e66;
+      border-bottom: 1px solid #2b3e66;
     }
     footer {
       position: absolute;
-      bottom: 20px;
-      font-size: 12px;
-      color: #64748b;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: #475569;
+      z-index: 10;
+      pointer-events: none;
+      white-space: nowrap;
     }
+    footer a { color: #64748b; text-decoration: none; }
   </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
 </head>
 <body>
-  <div class="badge">Phase 0 Complete</div>
-  <h1>Interactive Bible Cross-Reference Map</h1>
-  <p>Workspace and continuous Vercel deployment pipeline verified. Ready for Phase 1 data pipeline.</p>
-  <div class="status-card">
-    <div class="indicator"></div>
-    <span>Live on Vercel &bull; Static WebGL Pipeline Ready</span>
+
+  <div class="top-bar">
+    <div>
+      <div class="brand-title">Bible Interconnections</div>
+      <div class="tagline">Canonical Web &bull; 66 Books</div>
+    </div>
+    <div class="badge" id="stats-badge">Loading 66 Books...</div>
   </div>
+
+  <div id="hover-card">
+    <div class="card-testament" id="card-testament">Old Testament</div>
+    <div class="card-title" id="card-title">Genesis</div>
+    <div class="card-stat">
+      <span>GENRE</span>
+      <strong id="card-genre">Law</strong>
+    </div>
+    <div class="card-stat">
+      <span>CHAPTERS</span>
+      <strong id="card-chapters">50</strong>
+    </div>
+    <div class="card-stat">
+      <span>CONNECTIONS</span>
+      <strong id="card-links">24,495</strong>
+    </div>
+  </div>
+
+  <div class="controls-hint">
+    <span>Drag to rotate &bull; Scroll / Pinch to zoom</span>
+    <div class="legend">
+      <div class="legend-item">
+        <div class="dot-ot"></div>
+        <span>Old Testament</span>
+      </div>
+      <div class="legend-item">
+        <div class="dot-nt"></div>
+        <span>New Testament</span>
+      </div>
+    </div>
+  </div>
+
   <footer>
-    Cross-references: OpenBible.info (CC BY) &bull; Scripture: King James Version (Public Domain)
+    Cross-references: <a href="https://openbible.info/labs/cross-references/" target="_blank">OpenBible.info (CC BY)</a> &bull; Scripture: King James Version (Public Domain)
   </footer>
+
+  <canvas id="webgl-canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('webgl-canvas');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x070b12, 0.0035);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 2000);
+    camera.position.set(0, 45, 180);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x070b12, 1);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxDistance = 450;
+    controls.minDistance = 30;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.35;
+
+    function createAmbientCloud() {
+      const particleCount = 2200;
+      const geometry = new THREE.BufferGeometry();
+      const positions = new Float32Array(particleCount * 3);
+      const colors = new Float32Array(particleCount * 3);
+
+      for (let i = 0; i < particleCount; i++) {
+        const radius = 60 + Math.random() * 110;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos((Math.random() * 2) - 1);
+
+        positions[i * 3]     = radius * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = (radius * Math.sin(phi) * Math.sin(theta)) * 0.65;
+        positions[i * 3 + 2] = radius * Math.cos(phi);
+
+        const isWarm = Math.random() > 0.6;
+        colors[i * 3]     = isWarm ? 0.75 : 0.2;
+        colors[i * 3 + 1] = isWarm ? 0.65 : 0.55;
+        colors[i * 3 + 2] = isWarm ? 0.4  : 0.85;
+      }
+
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const canvasTex = document.createElement('canvas');
+      canvasTex.width = 32; canvasTex.height = 32;
+      const ctx = canvasTex.getContext('2d');
+      const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.3, 'rgba(255,255,255,0.7)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 32, 32);
+      const texture = new THREE.CanvasTexture(canvasTex);
+
+      const material = new THREE.PointsMaterial({
+        size: 2.2,
+        vertexColors: true,
+        map: texture,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const points = new THREE.Points(geometry, material);
+      scene.add(points);
+      return points;
+    }
+    const ambientCloud = createAmbientCloud();
+
+    const bookNodes = [];
+    const nodeMeshes = [];
+    const hoverCard = document.getElementById('hover-card');
+
+    function createGlowTexture(colorHex) {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.25, colorHex);
+      grad.addColorStop(0.65, colorHex + '44');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const otGlowTex = createGlowTexture('#ffd166');
+    const ntGlowTex = createGlowTexture('#4cc9f0');
+
+    async function loadBooks() {
+      try {
+        const resp = await fetch('/data/books_meta.json');
+        const books = await resp.json();
+        document.getElementById('stats-badge').innerHTML = `66 Books &bull; Ready`;
+
+        const totalBooks = books.length;
+        const ringRadius = 75;
+        const totalHeight = 36;
+
+        books.forEach((book, index) => {
+          const progress = index / totalBooks;
+          const angle = progress * Math.PI * 2 * 1.15;
+
+          const x = ringRadius * Math.cos(angle);
+          const z = ringRadius * Math.sin(angle);
+          const y = (progress - 0.5) * totalHeight;
+
+          const position = new THREE.Vector3(x, y, z);
+          const isOT = book.testament === 'OT';
+          const color = isOT ? 0xffd166 : 0x4cc9f0;
+
+          const connScore = Math.min(Math.max((book.total_connections || 5000) / 45000, 0), 1);
+          const nodeRadius = 1.4 + connScore * 1.8;
+
+          const sphereGeo = new THREE.SphereGeometry(nodeRadius, 24, 24);
+          const sphereMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+          const mesh = new THREE.Mesh(sphereGeo, sphereMat);
+          mesh.position.copy(position);
+          mesh.userData = { book, originalScale: 1, baseRadius: nodeRadius };
+          scene.add(mesh);
+          nodeMeshes.push(mesh);
+
+          const spriteMat = new THREE.SpriteMaterial({
+            map: isOT ? otGlowTex : ntGlowTex,
+            color: color,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            opacity: 0.85
+          });
+          const sprite = new THREE.Sprite(spriteMat);
+          sprite.scale.set(nodeRadius * 6, nodeRadius * 6, 1);
+          mesh.add(sprite);
+
+          bookNodes.push({ book, position, mesh });
+        });
+
+      } catch (err) {
+        console.error("Failed to load /data/books_meta.json:", err);
+        document.getElementById('stats-badge').textContent = 'Error loading data';
+      }
+    }
+    loadBooks();
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2(-999, -999);
+    let hoveredMesh = null;
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    });
+
+    function handleHover() {
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(nodeMeshes);
+
+      if (intersects.length > 0) {
+        const hit = intersects[0].object;
+        if (hoveredMesh !== hit) {
+          if (hoveredMesh) hoveredMesh.scale.set(1, 1, 1);
+          hoveredMesh = hit;
+          hoveredMesh.scale.set(1.4, 1.4, 1.4);
+        }
+
+        const book = hit.userData.book;
+        document.getElementById('card-testament').textContent = book.testament === 'OT' ? 'Old Testament' : 'New Testament';
+        document.getElementById('card-testament').className = 'card-testament ' + book.testament.toLowerCase();
+        document.getElementById('card-title').textContent = book.name;
+        document.getElementById('card-genre').textContent = book.genre || 'Scripture';
+        document.getElementById('card-chapters').textContent = book.chapters || 1;
+        document.getElementById('card-links').textContent = (book.total_connections || 0).toLocaleString();
+
+        const screenPos = hit.position.clone().project(camera);
+        const x = (screenPos.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-(screenPos.y * 0.5) + 0.5) * window.innerHeight;
+
+        hoverCard.style.left = `${x}px`;
+        hoverCard.style.top = `${y - 12}px`;
+        hoverCard.classList.add('visible');
+      } else {
+        if (hoveredMesh) {
+          hoveredMesh.scale.set(1, 1, 1);
+          hoveredMesh = null;
+        }
+        hoverCard.classList.remove('visible');
+      }
+    }
+
+    window.addEventListener('click', (e) => {
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(nodeMeshes);
+      if (intersects.length > 0) {
+        const target = intersects[0].object.position;
+        new TWEEN.Tween(controls.target)
+          .to({ x: target.x, y: target.y, z: target.z }, 900)
+          .easing(TWEEN.Easing.Cubic.Out)
+          .start();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate(time) {
+      requestAnimationFrame(animate);
+      TWEEN.update(time);
+      controls.update();
+
+      if (ambientCloud) {
+        ambientCloud.rotation.y += 0.0003;
+      }
+
+      handleHover();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
 </body>
 </html>
